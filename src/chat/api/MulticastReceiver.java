@@ -39,10 +39,25 @@ public class MulticastReceiver
                             groupPort
                     );
 
-            socket.joinGroup(
-                    group
-            );
+            socket.setReuseAddress(true);
 
+            socket.joinGroup(group);
+
+            socket =
+                    new MulticastSocket(
+                            groupPort
+                    );
+            socket.setReuseAddress(true);
+
+            System.out.println(
+                    "Entrou no grupo "
+                    + groupAddress
+                    + ":" + groupPort
+            );
+            socket.setReuseAddress(true);
+
+            socket.joinGroup(group);
+            
             container.newMessage(
                     "[SISTEMA] Conectado ao grupo "
                     + groupAddress
