@@ -16,7 +16,6 @@ public class MulticastSender implements Sender {
     ) {
 
         this.groupAddress = groupAddress;
-
         this.groupPort = groupPort;
     }
 
@@ -24,10 +23,17 @@ public class MulticastSender implements Sender {
     public void send(String message)
             throws ChatException {
 
+        MulticastSocket socket = null;
+
         try {
 
-            MulticastSocket socket =
-                    new MulticastSocket();
+            socket = new MulticastSocket();
+
+            // TTL suficiente para a rede local
+            socket.setTimeToLive(10);
+
+            // Permite receber o próprio pacote (loopback)
+            socket.setLoopbackMode(false);
 
             InetAddress group =
                     InetAddress.getByName(
@@ -35,7 +41,7 @@ public class MulticastSender implements Sender {
                     );
 
             byte[] data =
-                    message.getBytes();
+                    message.getBytes("UTF-8");
 
             DatagramPacket packet =
                     new DatagramPacket(
@@ -47,7 +53,14 @@ public class MulticastSender implements Sender {
 
             socket.send(packet);
 
-            socket.close();
+            System.out.println(
+                    "Mensagem enviada para "
+                            + groupAddress
+                            + ":"
+                            + groupPort
+                            + " -> "
+                            + message
+            );
 
         } catch (Exception e) {
 
@@ -55,6 +68,12 @@ public class MulticastSender implements Sender {
                     "Erro ao enviar mensagem multicast.",
                     e
             );
+
+        } finally {
+
+            if (socket != null && !socket.isClosed()) {
+                socket.close();
+            }
         }
     }
 }

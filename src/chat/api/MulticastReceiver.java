@@ -2,10 +2,11 @@ package chat.api;
 
 import java.net.DatagramPacket;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.MulticastSocket;
+import java.net.NetworkInterface;
 
-public class MulticastReceiver
-        implements Receiver {
+public class MulticastReceiver implements Receiver {
 
     private MulticastSocket socket;
 
@@ -22,47 +23,51 @@ public class MulticastReceiver
     ) throws ChatException {
 
         this.groupAddress = groupAddress;
-
         this.groupPort = groupPort;
-
         this.container = container;
 
         try {
 
             InetAddress group =
-                    InetAddress.getByName(
-                            groupAddress
-                    );
+                    InetAddress.getByName(groupAddress);
 
             socket =
-                    new MulticastSocket(
-                            groupPort
-                    );
+                    new MulticastSocket(groupPort);
 
             socket.setReuseAddress(true);
 
-            socket.joinGroup(group);
-
-            socket =
-                    new MulticastSocket(
-                            groupPort
+            NetworkInterface network =
+                    NetworkInterface.getByInetAddress(
+                            InetAddress.getLocalHost()
                     );
-            socket.setReuseAddress(true);
+
+            if (network != null) {
+
+                socket.joinGroup(
+                        new InetSocketAddress(
+                                group,
+                                groupPort
+                        ),
+                        network
+                );
+
+            } else {
+
+                socket.joinGroup(group);
+            }
 
             System.out.println(
                     "Entrou no grupo "
-                    + groupAddress
-                    + ":" + groupPort
+                            + groupAddress
+                            + ":"
+                            + groupPort
             );
-            socket.setReuseAddress(true);
 
-            socket.joinGroup(group);
-            
             container.newMessage(
                     "[SISTEMA] Conectado ao grupo "
-                    + groupAddress
-                    + ":"
-                    + groupPort
+                            + groupAddress
+                            + ":"
+                            + groupPort
             );
 
             new Thread(this).start();
@@ -92,9 +97,9 @@ public class MulticastReceiver
                                 buffer.length
                         );
 
-                socket.receive(
-                        packet
-                );
+                System.out.println("Esperando pacote...");
+
+                socket.receive(packet);
 
                 String message =
                         new String(
@@ -103,14 +108,22 @@ public class MulticastReceiver
                                 packet.getLength()
                         );
 
-                container.newMessage(
-                        message
+                System.out.println(
+                        "Recebido de "
+                                + packet.getAddress()
+                                + ": "
+                                + message
                 );
+
+                container.newMessage(message);
 
             } catch (Exception e) {
 
+                e.printStackTrace();
+
                 container.newMessage(
-                        "Erro ao receber mensagem multicast."
+                        "Erro ao receber mensagem multicast: "
+                                + e.getMessage()
                 );
             }
         }
